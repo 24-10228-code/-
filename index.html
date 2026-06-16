@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="체대 입시생을 위한 고성능 실기 운동 기록 트래커. 종목별 기록, 최근 30일 잔디 분석, 주간 목표 관리를 통해 체계적으로 실기 고사를 준비하세요.">
+  <title>체대 입시 운동 트래커 - PassFit</title>
+  <!-- Google Fonts & Lucide Icons -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <!-- 배경 광원 효과 (Neon Glow Blobs) -->
+  <div class="glow-bg">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+  </div>
+
+  <div class="app-container">
+    <!-- 헤더 -->
+    <header class="app-header">
+      <div class="header-logo">
+        <i data-lucide="dumbbell" class="logo-icon"></i>
+        <h1>Pass<span>Fit</span></h1>
+      </div>
+      <div class="header-right-group">
+        <div class="header-dday">
+          <span class="dday-label" id="target-college-label">목표 대학 D-Day</span>
+          <span class="dday-count" id="dday-display">D-120</span>
+        </div>
+        <button id="btn-open-settings" class="btn-settings-toggle" title="설정 변경">
+          <i data-lucide="settings"></i>
+        </button>
+      </div>
+    </header>
+
+    <!-- 대시보드 요약 섹션 -->
+    <section class="dashboard-section">
+      <!-- 오늘 운동 카드 -->
+      <div class="stat-card" id="stat-today">
+        <div class="stat-icon-wrapper cyan">
+          <i data-lucide="calendar-check"></i>
+        </div>
+        <div class="stat-details">
+          <span class="stat-label">오늘 완료한 운동</span>
+          <span class="stat-value" id="today-count">0<span>개</span></span>
+        </div>
+      </div>
+
+      <!-- 누적 운동 시간 카드 -->
+      <div class="stat-card" id="stat-duration">
+        <div class="stat-icon-wrapper lime">
+          <i data-lucide="timer"></i>
+        </div>
+        <div class="stat-details">
+          <span class="stat-label">이번 주 누적 훈련</span>
+          <span class="stat-value" id="weekly-duration">0<span>분</span></span>
+        </div>
+      </div>
+
+      <!-- 최고 기록 현황 카드 (슬라이딩 캐러셀/리스트 형태) -->
+      <div class="stat-card pb-card" id="stat-pb">
+        <div class="stat-icon-wrapper gold">
+          <i data-lucide="trophy"></i>
+        </div>
+        <div class="stat-details">
+          <span class="stat-label">개인 최고 기록 (PB)</span>
+          <div class="pb-value-scroller" id="pb-display-container">
+             <span class="stat-value no-pb">기록 없음</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 메인 레이아웃 (2컬럼 그리드) -->
+    <main class="main-content">
+      <!-- 왼쪽 컬럼: 목표 및 폼 -->
+      <div class="left-column">
+        <!-- 주간 목표 달성 게이지 -->
+        <div class="content-card goal-card" id="goal-panel">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="target"></i> 주간 훈련 목표</h2>
+            <span class="goal-percent" id="goal-percent-text">0%</span>
+          </div>
+          <div class="progress-container">
+            <div class="progress-bar" id="goal-progress-bar" style="width: 0%"></div>
+          </div>
+          <div class="goal-subinfo">
+            <span>현재 <strong id="goal-current">0</strong>분 / 목표 <strong id="goal-target">300</strong>분</span>
+          </div>
+        </div>
+
+        <!-- 운동 기록 입력 폼 -->
+        <div class="content-card form-card" id="form-panel">
+          <div class="card-header">
+            <h2 class="card-title" id="form-title-text"><i data-lucide="plus-circle"></i> 새로운 운동 기록</h2>
+            <div class="edit-badge" id="edit-indicator" style="display: none;">
+              <span>수정 중</span>
+              <button type="button" id="btn-cancel-edit" title="수정 취소"><i data-lucide="x"></i></button>
+            </div>
+          </div>
+
+          <form id="workout-form" novalidate>
+            <!-- 입력 모드 제어를 위한 hidden ID 필드 -->
+            <input type="hidden" id="workout-id" value="">
+
+            <div class="form-group">
+              <label for="workout-type">실기 종목</label>
+              <div class="input-wrapper">
+                <i data-lucide="activity" class="input-icon"></i>
+                <select id="workout-type" required>
+                  <option value="" disabled selected>종목을 선택하세요</option>
+                  <option value="제자리멀리뛰기">제자리멀리뛰기 (cm)</option>
+                  <option value="왕복달리기">왕복달리기 (초)</option>
+                  <option value="윗몸일으키기">윗몸일으키기 (회)</option>
+                  <option value="메디신볼 던지기">메디신볼 던지기 (m)</option>
+                  <option value="좌전굴/유연성">좌전굴/유연성 (cm)</option>
+                  <option value="기타 개인 운동">기타 개인 운동</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="form-group">
+                <label for="workout-duration">훈련 시간 (분)</label>
+                <div class="input-wrapper">
+                  <i data-lucide="clock" class="input-icon"></i>
+                  <input type="number" id="workout-duration" placeholder="예: 45" min="1" max="1440" required>
+                </div>
+              </div>
+
+              <div class="form-group" id="record-group">
+                <label for="workout-record" id="record-label">실기 기록</label>
+                <div class="input-wrapper">
+                  <i data-lucide="medal" class="input-icon"></i>
+                  <input type="number" id="workout-record" step="0.01" placeholder="수치 입력">
+                  <span class="unit-badge" id="record-unit"></span>
+                </div>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="workout-date">훈련 날짜</label>
+              <div class="input-wrapper">
+                <i data-lucide="calendar" class="input-icon"></i>
+                <input type="date" id="workout-date" required>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label for="workout-memo">오늘의 피드백 / 메모</label>
+              <div class="input-wrapper">
+                <i data-lucide="file-text" class="input-icon textarea-icon"></i>
+                <textarea id="workout-memo" rows="3" placeholder="자세 피드백, 몸 상태 등을 메모하세요."></textarea>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-submit" id="btn-save">
+              <span id="btn-text">훈련 기록 저장</span>
+              <i data-lucide="send"></i>
+            </button>
+          </form>
+        </div>
+      </div>
+
+      <!-- 오른쪽 컬럼: 차트, 잔디 및 기록 리스트 -->
+      <div class="right-column">
+        <!-- SVG 기록 추이 그래프 패널 (종목별 필터 선택 시 노출) -->
+        <div class="content-card chart-card" id="chart-panel" style="display: none;">
+          <div class="card-header">
+            <h2 class="card-title" id="chart-title"><i data-lucide="trending-up"></i> 기록 성장 추이</h2>
+            <span class="chart-subtitle" id="chart-subtitle">최근 5회 훈련 기록 분석</span>
+          </div>
+          <div class="chart-container">
+            <svg id="svg-chart" viewBox="0 0 500 200" width="100%" height="100%">
+              <!-- JS 동적 렌더링 영역 -->
+            </svg>
+          </div>
+        </div>
+
+        <!-- 30일 잔디 격자 (Activity Grass) -->
+        <div class="content-card grass-card" id="grass-panel">
+          <div class="card-header">
+            <h2 class="card-title"><i data-lucide="sparkles"></i> 최근 30일 운동 잔디</h2>
+            <div class="grass-legend">
+              <span>Less</span>
+              <div class="legend-box level-0"></div>
+              <div class="legend-box level-1"></div>
+              <div class="legend-box level-2"></div>
+              <div class="legend-box level-3"></div>
+              <span>More</span>
+            </div>
+          </div>
+          <div class="grass-grid-container">
+            <div class="grass-grid" id="grass-grid">
+              <!-- JS로 30일 격자 카드 동적 삽입 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 기록 모아보기 & 필터 -->
+        <div class="content-card log-card" id="log-panel">
+          <div class="card-header-actions">
+            <h2 class="card-title"><i data-lucide="history"></i> 훈련 기록 피드</h2>
+            
+            <div class="log-controls">
+              <!-- 정렬 컨트롤 -->
+              <div class="control-group">
+                <select id="sort-select" aria-label="기록 정렬 기준">
+                  <option value="newest">최신순</option>
+                  <option value="oldest">오래된순</option>
+                  <option value="longest">시간 긴 순</option>
+                  <option value="best-record">기록 우수 순</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- 종목별 빠른 필터 칩 (가로 스크롤 가능) -->
+          <div class="filter-chips-container" id="filter-chips">
+            <button class="filter-chip active" data-filter="all">전체</button>
+            <button class="filter-chip" data-filter="제자리멀리뛰기">제자리멀리뛰기</button>
+            <button class="filter-chip" data-filter="왕복달리기">왕복달리기</button>
+            <button class="filter-chip" data-filter="윗몸일으키기">윗몸일으키기</button>
+            <button class="filter-chip" data-filter="메디신볼 던지기">메디신볼 던지기</button>
+            <button class="filter-chip" data-filter="좌전굴/유연성">좌전굴/유연성</button>
+            <button class="filter-chip" data-filter="기타 개인 운동">기타</button>
+          </div>
+
+          <!-- 종목별 훈련 비율 바 (간이 시각화) -->
+          <div class="balance-bar-wrapper">
+            <span class="balance-title">종목별 훈련 밸런스</span>
+            <div class="balance-bar" id="balance-bar">
+              <!-- JS로 비율 구간 바 동적 삽입 -->
+            </div>
+            <div class="balance-labels" id="balance-labels">
+              <!-- 비율 라벨 동적 삽입 -->
+            </div>
+          </div>
+
+          <!-- 운동 로그 목록 피드 -->
+          <div class="workout-feed" id="workout-feed">
+            <!-- JS로 운동 로그 카드 동적 삽입 -->
+            <div class="empty-state">
+              <i data-lucide="folder-open"></i>
+              <p>기록된 운동이 없습니다.<br>오늘의 훈련 기록을 등록하고 첫 잔디를 심어보세요!</p>
+            </div>
+          </div>
+
+          <!-- 백업 및 데이터 관리 (하단 추가) -->
+          <div class="backup-section">
+            <button id="btn-export-backup" class="btn-backup-action" title="기록 백업">
+              <i data-lucide="download"></i>
+              <span>데이터 백업 (JSON)</span>
+            </button>
+            <button id="btn-import-trigger" class="btn-backup-action" title="기록 복원">
+              <i data-lucide="upload"></i>
+              <span>데이터 복원 (JSON)</span>
+            </button>
+            <input type="file" id="file-import-input" accept=".json" style="display: none;">
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 설정 변경 모달 레이아웃 -->
+  <div class="modal-overlay" id="settings-modal" style="display: none;">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2><i data-lucide="settings"></i> D-Day 및 목표 설정</h2>
+        <button id="btn-close-settings" class="btn-close-modal"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body">
+        <form id="settings-form" novalidate>
+          <div class="form-group">
+            <label for="settings-college">목표 대학교/학과</label>
+            <div class="input-wrapper">
+              <i data-lucide="graduation-cap" class="input-icon"></i>
+              <input type="text" id="settings-college" placeholder="예: 서울대학교 체육교육과" required>
+            </div>
+          </div>
+          
+          <div class="form-group">
+            <label for="settings-exam-date">실기 시험 날짜</label>
+            <div class="input-wrapper">
+              <i data-lucide="calendar" class="input-icon"></i>
+              <input type="date" id="settings-exam-date" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="settings-weekly-goal">주간 목표 훈련 시간 (분)</label>
+            <div class="input-wrapper">
+              <i data-lucide="flame" class="input-icon"></i>
+              <input type="number" id="settings-weekly-goal" placeholder="예: 300" min="10" max="10000" required>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <button type="button" id="btn-cancel-settings" class="btn-modal btn-cancel">취소</button>
+            <button type="submit" class="btn-modal btn-save-confirm">설정 저장</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 메시지 컨테이너 -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- app.js 로드 -->
+  <script src="app.js"></script>
+</body>
+</html>
